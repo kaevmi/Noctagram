@@ -1,0 +1,40 @@
+name: Noctagram simulator check
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  simulator:
+    runs-on: [self-hosted, macOS, ARM64, xcode-27.3]
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          persist-credentials: false
+
+      - name: Check Xcode and prepare a compile-only configuration
+        run: |
+          set -eu
+          xcodebuild -version | grep -Fx 'Xcode 27.3'
+          mkdir -p build-input
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          config = json.loads(Path("build-system/template_minimal_development_configuration.json").read_text())
+          config.update(api_id="0", api_hash="", team_id="0000000000", bundle_id="org.example.noctagram.ci")
+          Path("build-input/noctagram-ci.json").write_text(json.dumps(config))
+          PY
+
+      - name: Build and verify the simulator bundle
+        run: |
+          set -eu
+          python3 -u build-system/Make/Make.py --overrideXcodeVersion build \
+            --configurationPath=build-input/noctagram-ci.json \
+            --xcodeManagedCodesigning --disableProvisioningProfiles \
+            --buildNumber="$GITHUB_RUN_NUMBER" --configuration=debug_sim_arm64
+          python3 tools/verify_noctagram.py --build "$GITHUB_RUN_NUMBER" --bundle org.example.noctagram.ci
+          ./tools/test_noctagram_settings.sh
