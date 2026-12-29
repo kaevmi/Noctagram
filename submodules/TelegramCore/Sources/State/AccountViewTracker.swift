@@ -1,4 +1,5 @@
 import Foundation
+import SGSimpleSettings
 import Postbox
 import SwiftSignalKit
 internal import TelegramApi
@@ -1006,7 +1007,9 @@ public final class AccountViewTracker {
     }
     
     public func updateSeenLiveLocationForMessageIds(messageIds: Set<MessageId>) {
+        guard !GhostModeSettings.shared.snapshot.hideReadReceipts else { return }
         self.queue.async { [self] in
+            guard !GhostModeSettings.shared.snapshot.hideReadReceipts else { return }
             var addedMessageIds: [MessageId] = []
             let timestamp = Int32(CFAbsoluteTimeGetCurrent())
             for messageId in messageIds {
@@ -1023,6 +1026,7 @@ public final class AccountViewTracker {
                     
                     if let account = self.account {
                         let signal = (account.postbox.transaction { transaction -> Signal<Void, NoError> in
+                            guard !GhostModeSettings.shared.snapshot.hideReadReceipts else { return .complete() }
                             if let peer = transaction.getPeer(peerId), let inputPeer = apiInputPeer(peer) {
                                 let request: Signal<Bool, MTRpcError>
                                 switch inputPeer {
@@ -1694,11 +1698,14 @@ public final class AccountViewTracker {
     }
 
     public func updateMarkAllMentionsSeen(peerId: PeerId, threadId: Int64?) {
+        guard !GhostModeSettings.shared.snapshot.hideReadReceipts else { return }
         self.queue.async {
+            guard !GhostModeSettings.shared.snapshot.hideReadReceipts else { return }
             guard let account = self.account else {
                 return
             }
             let _ = (account.postbox.transaction { transaction -> Set<MessageId> in
+                guard !GhostModeSettings.shared.snapshot.hideReadReceipts else { return [] }
                 return markAllMentionsSeenInteractively(transaction: transaction, peerId: peerId, threadId: threadId)
             }
             |> deliverOn(self.queue)).start()
@@ -1706,7 +1713,9 @@ public final class AccountViewTracker {
     }
     
     public func updateMarkMentionsSeenForMessageIds(messageIds: Set<MessageId>) {
+        guard !GhostModeSettings.shared.snapshot.hideReadReceipts else { return }
         self.queue.async {
+            guard !GhostModeSettings.shared.snapshot.hideReadReceipts else { return }
             var addedMessageIds: [MessageId] = []
             for messageId in messageIds {
                 if !self.updatedSeenPersonalMessageIds.contains(messageId) {
@@ -1717,6 +1726,7 @@ public final class AccountViewTracker {
             if !addedMessageIds.isEmpty {
                 if let account = self.account {
                     let _ = (account.postbox.transaction { transaction -> Void in
+                        guard !GhostModeSettings.shared.snapshot.hideReadReceipts else { return }
                         markMentionsSeenInteractively(transaction: transaction, ids: addedMessageIds)
                     }).start()
                 }
@@ -1725,11 +1735,14 @@ public final class AccountViewTracker {
     }
     
     public func updateMarkAllReactionsAndPollVotesSeen(peerId: PeerId, threadId: Int64?) {
+        guard !GhostModeSettings.shared.snapshot.hideReadReceipts else { return }
         self.queue.async {
+            guard !GhostModeSettings.shared.snapshot.hideReadReceipts else { return }
             guard let account = self.account else {
                 return
             }
             let _ = (account.postbox.transaction { transaction -> Set<MessageId> in
+                guard !GhostModeSettings.shared.snapshot.hideReadReceipts else { return [] }
                 return markAllReactionsAndPollVotesSeenInteractively(transaction: transaction, peerId: peerId, threadId: threadId)
             }
             |> deliverOn(self.queue)).start()
@@ -1737,11 +1750,14 @@ public final class AccountViewTracker {
     }
     
     public func updateMarkReactionsAndVotesSeenForMessageIds(messageIds: Set<MessageId>) {
+        guard !GhostModeSettings.shared.snapshot.hideReadReceipts else { return }
         self.queue.async {
+            guard !GhostModeSettings.shared.snapshot.hideReadReceipts else { return }
             let addedMessageIds: [MessageId] = Array(messageIds)
             if !addedMessageIds.isEmpty {
                 if let account = self.account {
                     let _ = (account.postbox.transaction { transaction -> Void in
+                        guard !GhostModeSettings.shared.snapshot.hideReadReceipts else { return }
                         for id in addedMessageIds {
                             if let _ = transaction.getMessage(id) {
                                 transaction.updateMessage(id, update: { currentMessage in

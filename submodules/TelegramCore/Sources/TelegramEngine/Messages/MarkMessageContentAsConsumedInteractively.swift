@@ -1,10 +1,12 @@
 import Foundation
+import SGSimpleSettings
 import Postbox
 internal import TelegramApi
 import SwiftSignalKit
 
 func _internal_markMessageContentAsConsumedInteractively(postbox: Postbox, messageId: MessageId) -> Signal<Void, NoError> {
     return postbox.transaction { transaction -> Void in
+        guard !GhostModeSettings.shared.snapshot.hideReadReceipts else { return }
         if let message = transaction.getMessage(messageId), message.flags.contains(.Incoming) {
             var updateMessage = false
             var updatedAttributes = message.attributes
@@ -123,6 +125,7 @@ func _internal_markMessageContentAsConsumedInteractively(postbox: Postbox, messa
 
 func _internal_markReactionsOrPollVotesAsSeenInteractively(postbox: Postbox, messageId: MessageId) -> Signal<Void, NoError> {
     return postbox.transaction { transaction -> Void in
+        guard !GhostModeSettings.shared.snapshot.hideReadReceipts else { return }
         if let message = transaction.getMessage(messageId), message.attributes.contains(where: { ($0 as? ReactionsMessageAttribute)?.hasUnseen == true }) || message.media.contains(where: { ($0 as? TelegramMediaPoll)?.results.hasUnseenVotes == true }) {
             var updateMessage = false
             var updatedAttributes = message.attributes

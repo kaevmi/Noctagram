@@ -60,6 +60,10 @@ final class NetworkRequestGate {
 
     private let lock = NSLock()
     private var isClosed = false
+    private let closedValue = ValuePromise<Bool>(false, ignoreRepeated: true)
+
+    /// Releases privacy permission observers when the account is removed, too.
+    var closedSignal: Signal<Bool, NoError> { return self.closedValue.get() }
     private var nextId = 0
     private var pending: [Int: Entry] = [:]
 
@@ -132,6 +136,7 @@ final class NetworkRequestGate {
         let entries = Array(self.pending.values)
         self.pending.removeAll()
         self.lock.unlock()
+        self.closedValue.set(true)
         for entry in entries {
             let (claimed, cancel) = entry.claim()
             if claimed {

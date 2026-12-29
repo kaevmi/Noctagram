@@ -28,6 +28,7 @@ import UndoUI
 
 private enum SGControllerSection: Int32, SGItemListSection {
     case search
+    case ghost
     case trending
     case content
     case tabs
@@ -47,6 +48,11 @@ private enum SGControllerSection: Int32, SGItemListSection {
 }
 
 private enum SGBoolSetting: String {
+    case ghostHideReadReceipts
+    case ghostHideStoryViews
+    case ghostHideOnline
+    case ghostHideTyping
+    case ghostAutomaticOffline
     case hidePhoneInSettings
     case showTabNames
     case showContactsTab
@@ -156,6 +162,15 @@ private func SGControllerEntries(presentationData: PresentationData, callListSet
     entries.append(.searchInput(id: id.count, section: .search, title: NSAttributedString(string: "🔍"), text: state.searchQuery ?? "", placeholder: strings.Common_Search))
     
     
+    let ghost = GhostModeSettings.shared.snapshot
+    entries.append(.header(id: id.count, section: .ghost, text: i18n("Settings.Ghost.Header", lang), badge: nil))
+    entries.append(.toggle(id: id.count, section: .ghost, settingName: .ghostHideReadReceipts, value: ghost.hideReadReceipts, text: i18n("Settings.Ghost.HideReadReceipts", lang), enabled: true))
+    entries.append(.toggle(id: id.count, section: .ghost, settingName: .ghostHideStoryViews, value: ghost.hideStoryViews, text: i18n("Settings.Ghost.HideStoryViews", lang), enabled: true))
+    entries.append(.toggle(id: id.count, section: .ghost, settingName: .ghostHideOnline, value: ghost.hideOnline, text: i18n("Settings.Ghost.HideOnline", lang), enabled: true))
+    entries.append(.toggle(id: id.count, section: .ghost, settingName: .ghostHideTyping, value: ghost.hideTyping, text: i18n("Settings.Ghost.HideTyping", lang), enabled: true))
+    entries.append(.toggle(id: id.count, section: .ghost, settingName: .ghostAutomaticOffline, value: ghost.automaticOffline, text: i18n("Settings.Ghost.AutomaticOffline", lang), enabled: true))
+    entries.append(.notice(id: id.count, section: .ghost, text: i18n("Settings.Ghost.Notice", lang)))
+
     if SGSimpleSettings.shared.canUseNY {
         entries.append(.header(id: id.count, section: .trending, text: i18n("Settings.NY.Header", lang), badge: newStr))
         entries.append(.toggle(id: id.count, section: .trending, settingName: .nyStyleSnow, value: SGSimpleSettings.shared.nyStyle == SGSimpleSettings.NYStyle.snow.rawValue, text: i18n("Settings.NY.Style.snow", lang), enabled: true))
@@ -369,6 +384,21 @@ public func sgSettingsController(context: AccountContext/*, focusOnItemTag: Int?
           }
         },*/ setBoolValue: { setting, value in
         switch setting {
+        case .ghostHideReadReceipts:
+            GhostModeSettings.shared.set(.hideReadReceipts, value: value)
+            simplePromise.set(true)
+        case .ghostHideStoryViews:
+            GhostModeSettings.shared.set(.hideStoryViews, value: value)
+            simplePromise.set(true)
+        case .ghostHideOnline:
+            GhostModeSettings.shared.set(.hideOnline, value: value)
+            simplePromise.set(true)
+        case .ghostHideTyping:
+            GhostModeSettings.shared.set(.hideTyping, value: value)
+            simplePromise.set(true)
+        case .ghostAutomaticOffline:
+            GhostModeSettings.shared.set(.automaticOffline, value: value)
+            simplePromise.set(true)
         case .hidePhoneInSettings:
             SGSimpleSettings.shared.hidePhoneInSettings = value
             askForRestart?()

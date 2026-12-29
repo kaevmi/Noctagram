@@ -1,4 +1,5 @@
 import Foundation
+import SGSimpleSettings
 import Postbox
 import SwiftSignalKit
 internal import TelegramApi
@@ -35,6 +36,7 @@ private func pendingThreadReadItems(_ entry: PreferencesEntry?) -> [PendingThrea
 /// by `managedThreadReadPushes`: `messages.readSavedHistory` for a monoforum (the thread is the sub-peer),
 /// `messages.readDiscussion` otherwise.
 func addPendingThreadRead(transaction: Transaction, peerId: PeerId, threadId: Int64, maxId: Int32) {
+    guard !GhostModeSettings.shared.snapshot.hideReadReceipts else { return }
     transaction.updatePreferencesEntry(key: PreferencesKeys.pendingThreadReads, { entry in
         var items = pendingThreadReadItems(entry)
         if let index = items.firstIndex(where: { $0.peerId == peerId.toInt64() && $0.threadId == threadId }) {

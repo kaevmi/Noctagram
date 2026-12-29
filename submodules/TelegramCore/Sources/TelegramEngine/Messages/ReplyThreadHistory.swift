@@ -1,4 +1,5 @@
 import Foundation
+import SGSimpleSettings
 import Postbox
 import SwiftSignalKit
 internal import TelegramApi
@@ -180,6 +181,7 @@ private class ReplyThreadHistoryContextImpl {
     }
 
     func applyMaxReadIndex(messageIndex: MessageIndex) {
+        guard !GhostModeSettings.shared.snapshot.hideReadReceipts else { return }
         let peerId = self.peerId
         let threadId = self.threadId
         
@@ -199,6 +201,7 @@ private class ReplyThreadHistoryContextImpl {
         let account = self.account
         
         let _ = (self.account.postbox.transaction { transaction -> (Api.InputPeer?, Api.InputPeer?, MessageId?, Int?) in
+            guard !GhostModeSettings.shared.snapshot.hideReadReceipts else { return (nil, nil, nil, nil) }
             guard let peer = transaction.getPeer(peerId) else {
                 return (nil, nil, nil, nil)
             }

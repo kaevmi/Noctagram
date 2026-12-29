@@ -1463,14 +1463,33 @@ public final class Network: NSObject {
         }
     }
     
-    func requestWithAdditionalInfo<T>(_ data: (FunctionDescription, Buffer, DeserializeFunctionResponse<T>), info: NetworkRequestAdditionalInfo, tag: NetworkRequestDependencyTag? = nil, automaticFloodWait: Bool = true, onFloodWaitError: ((String) -> Void)? = nil) -> Signal<NetworkRequestResult<T>, MTRpcError> {
+    func requestWithAdditionalInfo<T>(_ data: (FunctionDescription, Buffer, DeserializeFunctionResponse<T>), info: NetworkRequestAdditionalInfo, tag: NetworkRequestDependencyTag? = nil, automaticFloodWait: Bool = true, onFloodWaitError: ((String) -> Void)? = nil, ghostModePermissionGranted: Bool = false) -> Signal<NetworkRequestResult<T>, MTRpcError> {
+        if !ghostModePermissionGranted, let stories = ghostModeReadRequestKind(data.0.name) {
+            return ghostModeReadRequest(stories: stories, requestGate: self.requestGate) { () -> Signal<NetworkRequestResult<T>, MTRpcError> in
+                return self.requestWithAdditionalInfo(data, info: info, tag: tag, automaticFloodWait: automaticFloodWait, onFloodWaitError: onFloodWaitError, ghostModePermissionGranted: true)
+            }
+        }
+
         let requestService = self.requestService
         let requestGate = self.requestGate
         return Signal { [requestService, requestGate] subscriber in
+            let effectiveData: (FunctionDescription, Buffer)
+            if data.0.name == "account.updateStatus", GhostModeSettings.shared.snapshot.suppressOnline {
+                let offline = Api.functions.account.updateStatus(offline: .boolTrue)
+                effectiveData = (offline.0, offline.1)
+            } else {
+                effectiveData = (data.0, data.1)
+            }
+            // Recheck typing immediately before handing it to the transport; draft Stop is a command,
+            // rather than a typing indicator and must keep working.
+            if ghostModeSuppressesTyping(data.0) {
+                subscriber.putCompletion()
+                return EmptyDisposable
+            }
             let request = NetworkEngineRequest(
-                payload: data.1.makeData(),
-                metadata: WrappedRequestMetadata(metadata: WrappedFunctionDescription(data.0), tag: tag),
-                shortMetadata: WrappedRequestShortMetadata(shortMetadata: WrappedShortFunctionDescription(data.0)),
+                payload: effectiveData.1.makeData(),
+                metadata: WrappedRequestMetadata(metadata: WrappedFunctionDescription(effectiveData.0), tag: tag),
+                shortMetadata: WrappedRequestShortMetadata(shortMetadata: WrappedShortFunctionDescription(effectiveData.0)),
                 parse: { response in
                     if let result = data.2.parse(Buffer(data: response)) {
                         return BoxedMessage(result)
@@ -1512,16 +1531,35 @@ public final class Network: NSObject {
     
     /// `started` is called once with the request's id, when the request is handed to the gate. `asLaunchLead`: the
     /// request is the launch lead if it is the first to ask (it takes `launchLeadAvailable` at its start).
-    func request<T>(_ data: (FunctionDescription, Buffer, DeserializeFunctionResponse<T>), tag: NetworkRequestDependencyTag? = nil, automaticFloodWait: Bool = true, failOnServerErrors: Bool = false, onFloodWaitError: ((String) -> Void)? = nil, asLaunchLead: Bool = false, started: ((NetworkRequestId) -> Void)? = nil) -> Signal<T, MTRpcError> {
+    func request<T>(_ data: (FunctionDescription, Buffer, DeserializeFunctionResponse<T>), tag: NetworkRequestDependencyTag? = nil, automaticFloodWait: Bool = true, failOnServerErrors: Bool = false, onFloodWaitError: ((String) -> Void)? = nil, asLaunchLead: Bool = false, started: ((NetworkRequestId) -> Void)? = nil, ghostModePermissionGranted: Bool = false) -> Signal<T, MTRpcError> {
+        if !ghostModePermissionGranted, let stories = ghostModeReadRequestKind(data.0.name) {
+            return ghostModeReadRequest(stories: stories, requestGate: self.requestGate) { () -> Signal<T, MTRpcError> in
+                return self.request(data, tag: tag, automaticFloodWait: automaticFloodWait, failOnServerErrors: failOnServerErrors, onFloodWaitError: onFloodWaitError, asLaunchLead: asLaunchLead, started: started, ghostModePermissionGranted: true)
+            }
+        }
+
         let requestService = self.requestService
         let requestGate = self.requestGate
         let launchLeadAvailable = self.launchLeadAvailable
         return Signal { [requestService, requestGate] subscriber in
             let isLaunchLead = asLaunchLead && launchLeadAvailable.swap(false)
+            let effectiveData: (FunctionDescription, Buffer)
+            if data.0.name == "account.updateStatus", GhostModeSettings.shared.snapshot.suppressOnline {
+                let offline = Api.functions.account.updateStatus(offline: .boolTrue)
+                effectiveData = (offline.0, offline.1)
+            } else {
+                effectiveData = (data.0, data.1)
+            }
+            // Recheck typing immediately before handing it to the transport; draft Stop is a command,
+            // rather than a typing indicator and must keep working.
+            if ghostModeSuppressesTyping(data.0) {
+                subscriber.putCompletion()
+                return EmptyDisposable
+            }
             let request = NetworkEngineRequest(
-                payload: data.1.makeData(),
-                metadata: WrappedRequestMetadata(metadata: WrappedFunctionDescription(data.0), tag: tag),
-                shortMetadata: WrappedRequestShortMetadata(shortMetadata: WrappedShortFunctionDescription(data.0)),
+                payload: effectiveData.1.makeData(),
+                metadata: WrappedRequestMetadata(metadata: WrappedFunctionDescription(effectiveData.0), tag: tag),
+                shortMetadata: WrappedRequestShortMetadata(shortMetadata: WrappedShortFunctionDescription(effectiveData.0)),
                 parse: { response in
                     if let result = data.2.parse(Buffer(data: response)) {
                         return BoxedMessage(result)

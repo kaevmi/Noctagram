@@ -257,3 +257,12 @@
 "Settings.NY.Style.lightning" = "Lightning";
 "Settings.NY.Notice" = "Available for a limited time only!";
 "Settings.HideAccountInNotifications" = "Hide Account in Notifications";
+
+// Noctagram ghost mode
+"Settings.Ghost.Header" = "Ghost Mode";
+"Settings.Ghost.HideReadReceipts" = "Do Not Read Messages";
+"Settings.Ghost.HideStoryViews" = "Do Not Read Stories";
+"Settings.Ghost.HideOnline" = "Do Not Send Online Status";
+"Settings.Ghost.HideTyping" = "Do Not Send Typing Status";
+"Settings.Ghost.AutomaticOffline" = "Automatic Offline";
+"Settings.Ghost.Notice" = "Applies to all accounts on this device. Messages and stories remain unread locally. Automatic Offline blocks online status and sends offline immediately on launch, return to the app and reconnection. Either online switch blocks online status. Already queued read receipts resume when protection is turned off. Sending messages or other sessions may still make you appear online.";

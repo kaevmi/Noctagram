@@ -1,4 +1,5 @@
 import Foundation
+import SGSimpleSettings
 import SwiftSignalKit
 import Postbox
 internal import TelegramApi
@@ -2108,6 +2109,7 @@ func _internal_deleteStories(account: Account, peerId: PeerId, ids: [Int32]) -> 
 }
 
 func _internal_markStoryAsSeen(account: Account, peerId: PeerId, id: Int32, asPinned: Bool) -> Signal<Never, NoError> {
+    guard !GhostModeSettings.shared.snapshot.hideStoryViews else { return .complete() }
     if asPinned {
         return account.postbox.transaction { transaction -> Api.InputPeer? in
             return transaction.getPeer(peerId).flatMap(apiInputPeer)
@@ -2123,6 +2125,7 @@ func _internal_markStoryAsSeen(account: Account, peerId: PeerId, id: Int32, asPi
             }
             #endif
             
+            guard !GhostModeSettings.shared.snapshot.hideStoryViews else { return .complete() }
             return account.network.request(Api.functions.stories.incrementStoryViews(peer: inputPeer, id: [id]))
             |> `catch` { _ -> Signal<Api.Bool, NoError> in
                 return .single(.boolFalse)
@@ -2130,7 +2133,8 @@ func _internal_markStoryAsSeen(account: Account, peerId: PeerId, id: Int32, asPi
             |> ignoreValues
         }
     } else {
-        return account.postbox.transaction { transaction -> Api.InputUser? in
+        return account.postbox.transaction { transaction -> Bool in
+            guard !GhostModeSettings.shared.snapshot.hideStoryViews else { return false }
             if let peerStoryState = transaction.getPeerStoryState(peerId: peerId)?.entry.get(Stories.PeerState.self) {
                 transaction.setPeerStoryState(peerId: peerId, state: Stories.PeerState(
                     maxReadId: max(peerStoryState.maxReadId, id)
@@ -2142,9 +2146,10 @@ func _internal_markStoryAsSeen(account: Account, peerId: PeerId, id: Int32, asPi
             _internal_addSynchronizeViewStoriesOperation(peerId: peerId, storyId: id, transaction: transaction)
             #endif
             
-            return transaction.getPeer(peerId).flatMap(apiInputUser)
+            return true
         }
-        |> mapToSignal { _ -> Signal<Never, NoError> in
+        |> mapToSignal { applied -> Signal<Never, NoError> in
+            guard applied else { return .complete() }
             account.stateManager.injectStoryUpdates(updates: [.read(peerId: peerId, maxId: id)])
             
             return .complete()

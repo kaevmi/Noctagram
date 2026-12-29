@@ -2864,3 +2864,9 @@ The layer 234 integration keeps `updateChannelTooLong`'s last-message raise (Rec
 snapshots' refresh and deletions ("Forum topics an answer carries"); topic edits are `EditForumTopic`. News and agent
 updates use their enabled Core API conditions on this branch. Generic request wrappers forward their inner response
 parser without changing sync ordering.
+
+## Noctagram ghost-mode read intent boundary (0.2.0 Alpha)
+
+When `GhostModeSettings.hideReadReceipts` is enabled, interactive incoming read intents leave the Postbox read marker and thread counters unchanged and create no synchronization operation. Message-content/mention/reaction intent paths follow the same rule; incoming server read updates still apply. Story-view intent has its own independent switch. These checks use the handler locations reviewed in Ghostgram; unlike Ghostgram's local-read ledger, Noctagram keeps the local unread state and introduces no alternate persisted read-state format.
+
+Previously queued read RPCs wait at `Network.request` / `requestWithAdditionalInfo` for the corresponding setting to allow sending; cancellation disposes the observer, account removal fails a waiting request once with `ACCOUNT_REMOVED` via `NetworkRequestGate.closedSignal` and releases its observer (later subscriptions are refused without retention), and disabling protection resumes an existing request. Both synchronization paths pass through that boundary, without fake server acknowledgements or manufactured pts. The secret-content service-message operation waits before invoking its existing encrypted sender; its sequence/key implementation is unchanged. Already submitted transport requests cannot be recalled. Regression coverage: `GhostModePrivacyTests` on both test targets; external review and live two-account matrix: `docs/reviews/ghost-mode-0.2.0.md`.
