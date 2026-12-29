@@ -685,6 +685,18 @@ def build(bazel, arguments):
     # MARK: Swiftgram
     if arguments.disableProvisioningProfiles:
         bazel_command_line.set_disable_provisioning_profiles()
+        if arguments.configuration in ('debug_arm64', 'release_arm64') and arguments.xcodeManagedCodesigning:
+            # A device archive prepared for later signing has no Apple provisioning profiles.
+            # Do not ask rules_apple to sign either the application or its extensions.
+            unsigned_rules = tempfile.TemporaryDirectory(prefix='noctagram-rules-')
+            shutil.copytree('build-system/bazel-rules/rules_apple', unsigned_rules.name,
+                            dirs_exist_ok=True, ignore=shutil.ignore_patterns('.git'))
+            subprocess.run(['patch', '-p1', '-i', os.path.abspath('build-system/bazel-patches/unsigned-ios.patch')],
+                           cwd=unsigned_rules.name, check=True)
+            bazel_command_line.common_build_args.extend([
+                '--features=disable_legacy_signing',
+                '--override_module=rules_apple=' + unsigned_rules.name,
+            ])
     if arguments.bazelProfile is not None:
         bazel_profile_path = os.path.abspath(arguments.bazelProfile)
         os.makedirs(os.path.dirname(bazel_profile_path), exist_ok=True)

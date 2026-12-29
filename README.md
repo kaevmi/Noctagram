@@ -4,7 +4,7 @@
 
 Noctagram — неофициальный клиент Telegram для iPhone и iPad. Он сохраняет нативный интерфейс Telegram и добавляет локальные настройки вкладок, папок, профилей и меню чатов.
 
-**[0.1.0 Alpha](docs/releases/v0.1.0-alpha.md)** основана на Telegram 13.5.1 и Swiftgram 13.5.1-374. Первая альфа предназначена для сборки из исходников на Mac с Apple Silicon. Подписанной сборки для iPhone пока нет.
+**[0.1.1 Alpha](docs/releases/v0.1.1-alpha.md)** основана на Telegram 13.5.1 и Swiftgram 13.5.1-374. На Mac с Apple Silicon можно собрать приложение для симулятора или подготовить архив для последующей подписи. Подписанной сборки для iPhone пока нет.
 
 ## Сборка для симулятора
 
@@ -23,7 +23,7 @@ Noctagram — неофициальный клиент Telegram для iPhone и 
 
    ```sh
    CONFIG=build-input/noctagram-simulator.local.json
-   BUILD_NUMBER=5
+   BUILD_NUMBER=6
    python3 -u build-system/Make/Make.py --overrideXcodeVersion build \
      --configurationPath="$CONFIG" \
      --xcodeManagedCodesigning --disableProvisioningProfiles \
@@ -45,6 +45,29 @@ Noctagram — неофициальный клиент Telegram для iPhone и 
 
 Имя `Swiftgram` сохранилось у внутренней цели Bazel и выходного файла. Обновление времени файлов перед установкой помогает избежать повторного использования старых фреймворков симулятором. После установки временную папку можно удалить.
 
+## Архив для iPhone без подписи
+
+Скопируйте заполненную локальную конфигурацию и выставьте в копии `is_internal_build` и `is_appstore_build` в строковое значение `"false"`. Для предварительной сборки допустим временный Team ID. Для установки потребуется пересобрать с данными своей команды и профилями.
+
+```sh
+cp -n build-input/noctagram-simulator.local.json build-input/noctagram-device.local.json
+```
+
+После правки копии выполните команды из корня проекта.
+
+```sh
+CONFIG=build-input/noctagram-device.local.json
+BUILD_NUMBER=6
+python3 -u build-system/Make/Make.py --overrideXcodeVersion build \
+  --configurationPath="$CONFIG" \
+  --xcodeManagedCodesigning --disableProvisioningProfiles \
+  --buildNumber="$BUILD_NUMBER" --configuration=release_arm64
+BUNDLE_ID=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["bundle_id"])' "$CONFIG")
+python3 tools/verify_noctagram.py --build "$BUILD_NUMBER" --bundle "$BUNDLE_ID" --target device
+```
+
+Обе конфигурации записывают результат в `bazel-bin/Telegram/Swiftgram.ipa`. Сохраните проверенный файл отдельно перед сменой платформы. Архив содержит локальные параметры Telegram API. Не публикуйте его.
+
 ## Проверки
 
 ```sh
@@ -52,7 +75,7 @@ python3 -m unittest discover -s build-system/Make/tests
 ./tools/test_noctagram_settings.sh
 ```
 
-[Шаблон GitHub Actions](docs/ci/build.yml.example) в этом выпуске отключён. Для включения поместите его в `.github/workflows/build.yml`. Проверка запускается вручную на выделенном macOS ARM64 runner с меткой `xcode-27.3`. Workflow использует пустые тестовые параметры для проверки компиляции без входа в аккаунт. Он не загружает IPA, символы отладки или релизы. Для публичного репозитория используйте изолированный одноразовый runner и проверенную ветку.
+[Шаблон GitHub Actions](docs/ci/build.yml.example) в этом выпуске отключён. Для включения поместите его в `.github/workflows/build.yml`. Проверки симулятора и iPhone запускаются вручную или при обновлении `main` на выделенном macOS ARM64 runner с меткой `xcode-27.3`. Workflow использует пустые тестовые параметры для проверки компиляции без входа в аккаунт. Он не загружает IPA, символы отладки или релизы. Для публичного репозитория используйте изолированный одноразовый runner и проверенную ветку.
 
 ## Устройство и ограничения
 

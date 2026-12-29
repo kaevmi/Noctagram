@@ -1,13 +1,23 @@
-name: Noctagram simulator check
+name: Noctagram build checks
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
 
 permissions:
   contents: read
 
 jobs:
-  simulator:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: simulator
+            configuration: debug_sim_arm64
+          - target: device
+            configuration: release_arm64
     runs-on: [self-hosted, macOS, ARM64, xcode-27.3]
     timeout-minutes: 120
     steps:
@@ -26,15 +36,16 @@ jobs:
           from pathlib import Path
           config = json.loads(Path("build-system/template_minimal_development_configuration.json").read_text())
           config.update(api_id="0", api_hash="", team_id="0000000000", bundle_id="org.example.noctagram.ci")
+          config["is_internal_build"] = "false"
           Path("build-input/noctagram-ci.json").write_text(json.dumps(config))
           PY
 
-      - name: Build and verify the simulator bundle
+      - name: Build and verify the ${{ matrix.target }} bundle
         run: |
           set -eu
           python3 -u build-system/Make/Make.py --overrideXcodeVersion build \
             --configurationPath=build-input/noctagram-ci.json \
             --xcodeManagedCodesigning --disableProvisioningProfiles \
-            --buildNumber="$GITHUB_RUN_NUMBER" --configuration=debug_sim_arm64
-          python3 tools/verify_noctagram.py --build "$GITHUB_RUN_NUMBER" --bundle org.example.noctagram.ci
+            --buildNumber="$GITHUB_RUN_NUMBER" --configuration="${{ matrix.configuration }}"
+          python3 tools/verify_noctagram.py --build "$GITHUB_RUN_NUMBER" --bundle org.example.noctagram.ci --target "${{ matrix.target }}"
           ./tools/test_noctagram_settings.sh

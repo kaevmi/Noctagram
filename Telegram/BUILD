@@ -1957,7 +1957,7 @@ plist_fragment(
     <key>CFBundleName</key>
     <string>Noctagram</string>
     <key>NoctagramVersion</key>
-    <string>0.1.0 Alpha</string>
+    <string>0.1.1 Alpha</string>
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleSignature</key>
