@@ -4,9 +4,9 @@
 
 Noctagram — неофициальный клиент Telegram для iPhone и iPad. Он сохраняет нативный интерфейс Telegram и добавляет локальные настройки вкладок, папок, профилей и меню чатов и режим призрака.
 
-**[0.2.0 Alpha](docs/releases/v0.2.0-alpha.md)** основана на Telegram 13.5.1 и Swiftgram 13.5.1-374. На Mac с Apple Silicon можно собрать приложение для симулятора или подготовить архив для последующей подписи. Проверки этой версии выполнены на симуляторе.
+**[0.2.1 Alpha](docs/releases/v0.2.1-alpha.md)** основана на Telegram 13.5.1 и Swiftgram 13.5.1-374. На Mac с Apple Silicon можно собрать приложение для симулятора или подготовить архив для последующей подписи. Проверены сборки для симулятора и iPhone; build 8 установлен локальным обновлением поверх build 7. Пользователь подтвердил работу build 8 на телефоне после обновления.
 
-В режиме призрака отдельно отключаются прочтение сообщений, просмотры историй, онлайн и «печатает»; пятый переключатель сразу инициирует офлайн при запуске, возврате в приложение и восстановлении соединения. По умолчанию всё выключено. При запрете прочтения сообщения и истории остаются непрочитанными и локально. Ограничения серверной видимости, источники Ghostgram/AyuGram и матрица двух аккаунтов описаны в [контексте внешнего ревью](docs/reviews/ghost-mode-0.2.0.md).
+В меню Noctagram оставлен только Ghost Mode: общий тумблер приостанавливает защиту, а отдельная стрелка раскрывает пять сохранённых настроек. При первом включении активируются четыре защиты, автоматический офлайн остаётся выключенным. При обновлении с 0.2.0 сохраняется прежнее поведение выбранных функций. [Сборки и приватная доставка](docs/ci/private-delivery.md); [ограничения режима призрака](docs/reviews/ghost-mode-0.2.0.md).
 
 ## Сборка для симулятора
 
@@ -25,7 +25,7 @@ Noctagram — неофициальный клиент Telegram для iPhone и 
 
    ```sh
    CONFIG=build-input/noctagram-simulator.local.json
-   BUILD_NUMBER=7
+   BUILD_NUMBER=8
    python3 -u build-system/Make/Make.py --overrideXcodeVersion build \
      --configurationPath="$CONFIG" \
      --xcodeManagedCodesigning --disableProvisioningProfiles \
@@ -59,7 +59,7 @@ cp -n build-input/noctagram-simulator.local.json build-input/noctagram-device.lo
 
 ```sh
 CONFIG=build-input/noctagram-device.local.json
-BUILD_NUMBER=7
+BUILD_NUMBER=8
 python3 -u build-system/Make/Make.py --overrideXcodeVersion build \
   --configurationPath="$CONFIG" \
   --xcodeManagedCodesigning --disableProvisioningProfiles \
@@ -78,7 +78,7 @@ python3 -m unittest discover -s build-system/Make/tests
 ./tools/test_ghost_mode_settings.sh
 ```
 
-[Шаблон GitHub Actions](docs/ci/build.yml.example) в этом выпуске отключён. Для включения поместите его в `.github/workflows/build.yml`. Проверки симулятора и iPhone запускаются вручную или при обновлении `main` на выделенном macOS ARM64 runner с меткой `xcode-27.3`. Workflow использует пустые тестовые параметры для проверки компиляции без входа в аккаунт. Он не загружает IPA, символы отладки или релизы. Для публичного репозитория используйте изолированный одноразовый runner и проверенную ветку.
+[Шаблон GitHub Actions](docs/ci/build.yml.example) подготовлен для выделенного одноразового macOS ARM64 runner. Подробности подключения и ограничения подписи — в [инструкции приватной доставки](docs/ci/private-delivery.md). Активация в `.github/workflows/` требует права GitHub `workflow`, которого нет у текущего токена. Удалённый запуск пока не проверен; шаблон не выгружает IPA и не устанавливает приложение.
 
 ## Устройство и ограничения
 

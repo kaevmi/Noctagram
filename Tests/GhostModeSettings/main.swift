@@ -85,12 +85,105 @@ final class GhostModeSettingsTests: XCTestCase {
         }
     }
 
+    func testUpgradePreservesEveryLegacyCombination() {
+        self.isolated { _, defaults in
+            for bits in 0 ..< 32 {
+                var old: [String: Bool] = [:]
+                for (index, key) in GhostModeSettings.Key.allCases.enumerated() {
+                    old[key.rawValue] = bits & (1 << index) != 0
+                }
+                defaults.set(old, forKey: "noctagram.ghostMode.v1")
+                let upgraded = GhostModeSettings(defaults: defaults)
+                XCTAssertEqual(upgraded.isEnabled, bits != 0)
+                XCTAssertEqual(upgraded.snapshot, upgraded.selectedSnapshot)
+                XCTAssertEqual(defaults.dictionary(forKey: "noctagram.ghostMode.v1") as? [String: Bool], old)
+            }
+        }
+    }
+
+    func testMasterPausesAllEffectsAndRestoresEveryNonemptySelection() {
+        self.isolated { settings, defaults in
+            for bits in 1 ..< 32 {
+                defaults.removeObject(forKey: "noctagram.ghostMode.v1")
+                for (index, key) in GhostModeSettings.Key.allCases.enumerated() {
+                    settings.set(key, value: bits & (1 << index) != 0)
+                }
+                let selection = settings.snapshot
+                settings.setEnabled(false)
+                let paused = GhostModeSettings(defaults: defaults)
+                XCTAssertFalse(paused.isEnabled)
+                XCTAssertEqual(paused.selectedSnapshot, selection)
+                XCTAssertFalse(paused.snapshot.hideReadReceipts || paused.snapshot.hideStoryViews || paused.snapshot.suppressOnline || paused.snapshot.hideTyping)
+                settings.setEnabled(true)
+                XCTAssertEqual(paused.snapshot, selection)
+            }
+        }
+    }
+
+    func testFirstActivationUsesApprovedNonemptyPreset() {
+        self.isolated { settings, _ in
+            XCTAssertFalse(settings.isEnabled)
+            settings.setEnabled(true)
+            let s = settings.snapshot
+            XCTAssertTrue(settings.isEnabled)
+            XCTAssertTrue(s.hideReadReceipts && s.hideStoryViews && s.hideOnline && s.hideTyping)
+            XCTAssertFalse(s.automaticOffline)
+            settings.setEnabled(false)
+            settings.set(.automaticOffline, value: true)
+            XCTAssertFalse(settings.snapshot.automaticOffline)
+            settings.setEnabled(true)
+            XCTAssertTrue(settings.snapshot.automaticOffline)
+        }
+    }
+
+    func testEditingChoicesNeverChangesTheMigratedMaster() {
+        self.isolated { settings, defaults in
+            for bits in 0 ..< 32 {
+                var old: [String: Bool] = [:]
+                for (index, key) in GhostModeSettings.Key.allCases.enumerated() {
+                    old[key.rawValue] = bits & (1 << index) != 0
+                }
+                defaults.set(old, forKey: "noctagram.ghostMode.v1")
+                let before = settings.snapshot
+                settings.prepareForEditing()
+                XCTAssertEqual(settings.snapshot, before)
+                XCTAssertEqual(settings.isEnabled, bits != 0)
+                for key in GhostModeSettings.Key.allCases {
+                    settings.set(key, value: true)
+                    XCTAssertEqual(settings.isEnabled, bits != 0)
+                    settings.set(key, value: false)
+                    XCTAssertEqual(settings.isEnabled, bits != 0)
+                }
+                settings.prepareForEditing()
+                XCTAssertEqual(settings.isEnabled, bits != 0, "migration must be idempotent")
+            }
+        }
+    }
+
+    func testMasterNotifiesAfterUnlockAndOnlyWhenChanged() {
+        self.isolated { settings, _ in
+            var count = 0
+            let observer = NotificationCenter.default.addObserver(forName: GhostModeSettings.didChange, object: settings, queue: nil) { _ in
+                _ = settings.snapshot
+                _ = settings.isEnabled
+                count += 1
+            }
+            defer { NotificationCenter.default.removeObserver(observer) }
+            settings.setEnabled(true)
+            XCTAssertEqual(count, 1)
+            settings.setEnabled(true)
+            XCTAssertEqual(count, 1)
+            settings.setEnabled(false)
+            XCTAssertEqual(count, 2)
+        }
+    }
+
 
 }
 
 let suite = GhostModeSettingsTests.defaultTestSuite
 suite.run()
-guard let run = suite.testRun, run.executionCount == 6 else {
-    fatalError("Expected six tests to execute")
+guard let run = suite.testRun, run.executionCount == 11 else {
+    fatalError("Expected eleven tests to execute")
 }
 exit(run.hasSucceeded ? 0 : 1)

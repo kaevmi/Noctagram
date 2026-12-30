@@ -39,9 +39,11 @@ public class ItemListSwitchItem: ListViewItem, ItemListItem {
     let updated: (Bool) -> Void
     let activatedWhileDisabled: () -> Void
     let action: (() -> Void)?
+    // Optional independent disclosure control; switching never changes expansion.
+    let disclosure: (expanded: Bool, label: String, action: () -> Void)?
     public let tag: ItemListItemTag?
     
-    public init(presentationData: ItemListPresentationData, systemStyle: ItemListSystemStyle = .legacy, icon: UIImage? = nil, title: String, text: String? = nil, textColor: TextColor = .primary, titleBadgeComponent: AnyComponent<Empty>? = nil, value: Bool, type: ItemListSwitchItemNodeType = .regular, enableInteractiveChanges: Bool = true, enabled: Bool = true, displayLocked: Bool = false, disableLeadingInset: Bool = false, maximumNumberOfLines: Int = 1, noCorners: Bool = false, sectionId: ItemListSectionId, style: ItemListStyle, updated: @escaping (Bool) -> Void, activatedWhileDisabled: @escaping () -> Void = {}, action: (() -> Void)? = nil, tag: ItemListItemTag? = nil) {
+    public init(presentationData: ItemListPresentationData, systemStyle: ItemListSystemStyle = .legacy, icon: UIImage? = nil, title: String, text: String? = nil, textColor: TextColor = .primary, titleBadgeComponent: AnyComponent<Empty>? = nil, value: Bool, type: ItemListSwitchItemNodeType = .regular, enableInteractiveChanges: Bool = true, enabled: Bool = true, displayLocked: Bool = false, disableLeadingInset: Bool = false, maximumNumberOfLines: Int = 1, noCorners: Bool = false, sectionId: ItemListSectionId, style: ItemListStyle, updated: @escaping (Bool) -> Void, activatedWhileDisabled: @escaping () -> Void = {}, action: (() -> Void)? = nil, disclosure: (expanded: Bool, label: String, action: () -> Void)? = nil, tag: ItemListItemTag? = nil) {
         self.presentationData = presentationData
         self.systemStyle = systemStyle
         self.icon = icon
@@ -62,6 +64,7 @@ public class ItemListSwitchItem: ListViewItem, ItemListItem {
         self.updated = updated
         self.activatedWhileDisabled = activatedWhileDisabled
         self.action = action
+        self.disclosure = disclosure
         self.tag = tag
     }
     
@@ -165,6 +168,7 @@ public class ItemListSwitchItemNode: ListViewItemNode, ItemListItemNode {
     private var lockedIconNode: ASImageNode?
     
     private let activateArea: AccessibilityAreaNode
+    private var disclosureButton: UIButton?
     
     private var item: ItemListSwitchItem?
     
@@ -349,7 +353,7 @@ public class ItemListSwitchItemNode: ListViewItemNode, ItemListItemNode {
             }
             
             // MARK: Swiftgram
-            let titleConstrainedWidth = max(1.0, params.width - leftInset - params.rightInset - (item.maximumNumberOfLines == 1 ? 64.0 : 84.0))
+            let titleConstrainedWidth = max(1.0, params.width - leftInset - params.rightInset - (item.maximumNumberOfLines == 1 ? 64.0 : 84.0) - (item.disclosure == nil ? 0.0 : 44.0))
             //
             let (titleLayout, titleApply) = makeTitleLayout(TextNodeLayoutArguments(attributedString: NSAttributedString(string: item.title, font: titleFont, textColor: item.presentationData.theme.list.itemPrimaryTextColor), backgroundColor: nil, maximumNumberOfLines: item.maximumNumberOfLines, truncationType: .end, constrainedSize: CGSize(width: titleConstrainedWidth, height: CGFloat.greatestFiniteMagnitude), alignment: .natural, cutout: nil, insets: UIEdgeInsets()))
             
@@ -568,6 +572,29 @@ public class ItemListSwitchItemNode: ListViewItemNode, ItemListItemNode {
                         }
                         switchView.isUserInteractionEnabled = item.enableInteractiveChanges
                     }
+                    if let disclosure = item.disclosure {
+                        let button: UIButton
+                        if let current = strongSelf.disclosureButton {
+                            button = current
+                        } else {
+                            button = UIButton(type: .system)
+                            button.addTarget(strongSelf, action: #selector(strongSelf.disclosurePressed), for: .touchUpInside)
+                            strongSelf.view.addSubview(button)
+                            strongSelf.disclosureButton = button
+                        }
+                        button.setImage(UIImage(systemName: disclosure.expanded ? "chevron.up" : "chevron.down"), for: .normal)
+                        button.tintColor = item.presentationData.theme.list.itemPrimaryTextColor
+                        button.backgroundColor = item.presentationData.theme.list.itemPrimaryTextColor.withAlphaComponent(0.06)
+                        button.layer.cornerRadius = 12.0
+                        button.accessibilityLabel = disclosure.label
+                        button.accessibilityIdentifier = "Noctagram.Ghost.Expand"
+                        button.frame = CGRect(x: strongSelf.switchNode.frame.minX - 48.0, y: floor((contentSize.height - 44.0) / 2.0), width: 44.0, height: 44.0)
+                        // The master switch and disclosure are separate VoiceOver elements too.
+                        strongSelf.activateArea.frame.size.width = button.frame.minX - params.leftInset
+                    } else if let button = strongSelf.disclosureButton {
+                        button.removeFromSuperview()
+                        strongSelf.disclosureButton = nil
+                    }
                     strongSelf.switchGestureNode.isHidden = item.enableInteractiveChanges && item.enabled
                     
                     if item.displayLocked {
@@ -720,6 +747,10 @@ public class ItemListSwitchItemNode: ListViewItemNode, ItemListItemNode {
         self.layer.animateAlpha(from: 1.0, to: 0.0, duration: 0.15, removeOnCompletion: false)
     }
     
+    @objc private func disclosurePressed() {
+        self.item?.disclosure?.action()
+    }
+
     @objc private func switchValueChanged(_ switchView: UISwitch) {
         if let item = self.item {
             let value = switchView.isOn

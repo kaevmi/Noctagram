@@ -1,16 +1,27 @@
-name: Noctagram build checks
+name: Noctagram compile checks
 
 on:
   workflow_dispatch:
   push:
     branches: [main]
+    paths-ignore:
+      - 'docs/**'
+      - '**/*.md'
 
 permissions:
   contents: read
 
+concurrency:
+  group: noctagram-compile-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   build:
+    # Use a dedicated disposable Apple Silicon runner, never a personal signed-in Mac.
+    # No pull_request trigger: fork code must not execute on a self-hosted runner.
+    if: github.repository == 'kaevmi/Noctagram'
     strategy:
+      max-parallel: 1
       fail-fast: false
       matrix:
         include:
@@ -18,34 +29,48 @@ jobs:
             configuration: debug_sim_arm64
           - target: device
             configuration: release_arm64
-    runs-on: [self-hosted, macOS, ARM64, xcode-27.3]
+    runs-on: [self-hosted, macOS, ARM64, xcode-27.3, noctagram-ci-ephemeral]
     timeout-minutes: 120
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           submodules: recursive
           persist-credentials: false
+          clean: true
 
-      - name: Check Xcode and prepare a compile-only configuration
+      - name: Prepare compile-only configuration
+        shell: bash
         run: |
-          set -eu
+          set -euo pipefail
           xcodebuild -version | grep -Fx 'Xcode 27.3'
-          mkdir -p build-input
           python3 - <<'PY'
-          import json
+          import json, os, shutil
           from pathlib import Path
-          config = json.loads(Path("build-system/template_minimal_development_configuration.json").read_text())
-          config.update(api_id="0", api_hash="", team_id="0000000000", bundle_id="org.example.noctagram.ci")
-          config["is_internal_build"] = "false"
-          Path("build-input/noctagram-ci.json").write_text(json.dumps(config))
+          if shutil.disk_usage('.').free < 30 * 1024**3:
+              raise SystemExit('A clean runner needs at least 30 GiB free before building.')
+          config = json.loads(Path('build-system/template_minimal_development_configuration.json').read_text())
+          config.update(api_id='0', api_hash='', team_id='0000000000', bundle_id='org.example.noctagram.ci', is_internal_build='false')
+          Path('build-input').mkdir(exist_ok=True)
+          Path('build-input/noctagram-ci.local.json').write_text(json.dumps(config))
+          # Both platforms in one run use the same monotonically increasing number, always > 7.
+          with open(os.environ['GITHUB_ENV'], 'a') as output:
+              output.write('NOCTAGRAM_BUILD_NUMBER=' + str(8 + int(os.environ['GITHUB_RUN_NUMBER'])) + '\n')
           PY
 
-      - name: Build and verify the ${{ matrix.target }} bundle
+      - name: Build and verify ${{ matrix.target }}
+        shell: bash
         run: |
-          set -eu
+          set -euo pipefail
           python3 -u build-system/Make/Make.py --overrideXcodeVersion build \
-            --configurationPath=build-input/noctagram-ci.json \
+            --configurationPath=build-input/noctagram-ci.local.json \
             --xcodeManagedCodesigning --disableProvisioningProfiles \
-            --buildNumber="$GITHUB_RUN_NUMBER" --configuration="${{ matrix.configuration }}"
-          python3 tools/verify_noctagram.py --build "$GITHUB_RUN_NUMBER" --bundle org.example.noctagram.ci --target "${{ matrix.target }}"
+            --buildNumber="$NOCTAGRAM_BUILD_NUMBER" --configuration="${{ matrix.configuration }}"
+          python3 tools/verify_noctagram.py --build "$NOCTAGRAM_BUILD_NUMBER" --bundle org.example.noctagram.ci --target "${{ matrix.target }}"
+          ./tools/test_ghost_mode_settings.sh
           ./tools/test_noctagram_settings.sh
+          echo "Compile-only ${{ matrix.target }} build $NOCTAGRAM_BUILD_NUMBER verified; no IPA uploaded or signed for delivery." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Remove compile configuration
+        if: always()
+        shell: bash
+        run: rm -f build-input/noctagram-ci.local.json
