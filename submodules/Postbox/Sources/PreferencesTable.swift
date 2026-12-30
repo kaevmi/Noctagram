@@ -37,6 +37,13 @@ final class PreferencesTable: Table {
         }
     }
     
+    func getLatest(key: ValueBoxKey) -> PreferencesEntry? {
+        if self.updatedEntryKeys.contains(key) {
+            return self.cachedEntries[key]?.entry
+        }
+        return self.valueBox.get(self.table, key: key).map { PreferencesEntry(data: $0.makeData()) }
+    }
+
     func getKeysWithPrefix(keyPrefix: ValueBoxKey) -> [ValueBoxKey] {
         var result: [ValueBoxKey] = []
         

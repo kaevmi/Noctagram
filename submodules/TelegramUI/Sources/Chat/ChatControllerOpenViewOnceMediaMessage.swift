@@ -129,6 +129,9 @@ extension ChatControllerImpl {
         }
         
         let isIncoming = message.effectivelyIncoming(self.context.account.peerId)
+        let messageArchiveDisposable = MetaDisposable()
+        messageArchiveDisposable.set(self.context.engine.messages.observeDisappearingMediaForArchive(id: message.id).start())
+
         
         var presentImpl: ((ViewController) -> Void)?
         let configuration = ContextController.Configuration(
@@ -147,7 +150,7 @@ extension ChatControllerImpl {
                             presentImpl?(c)
                         }
                     )),
-                    items: .single(ContextController.Items(content: .list([]))),
+                    items: .single(ContextController.Items(content: .list([]), dismissed: { messageArchiveDisposable.dispose() })),
                     closeActionTitle: isIncoming ? self.presentationData.strings.Chat_PlayOnceMesasgeCloseAndDelete : self.presentationData.strings.Chat_PlayOnceMesasgeClose,
                     closeAction: { [weak self] in
                         if let self {

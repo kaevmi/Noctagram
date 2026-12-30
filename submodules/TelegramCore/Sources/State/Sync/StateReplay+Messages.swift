@@ -128,6 +128,9 @@ extension ReplayContext {
             }
         }
 
+        if location == .InOrder {
+            MessageArchive.captureEdits(transaction: transaction, mediaBox: mediaBox, updates: messages, settings: messageArchiveSettings)
+        }
         let _ = transaction.addMessages(messages, location: location)
         if atTheTop {
             for message in messages {
@@ -326,7 +329,9 @@ extension ReplayContext {
     
     func applyDeleteMessagesWithGlobalIds(_ ids: [Int32]) {
         // An id that names no stored message names no chat: the counters that could count it are forgotten.
-        let attributed = transaction.messageIdsForGlobalIds(ids).count
+        let attributedIds = transaction.messageIdsForGlobalIds(ids)
+        let attributed = attributedIds.count
+        MessageArchive.captureDeletes(transaction: transaction, mediaBox: mediaBox, ids: attributedIds, settings: messageArchiveSettings)
         var resourceIds: [MediaResourceId] = []
         transaction.deleteMessagesWithGlobalIds(ids, forEachMedia: { media in
             addMessageMediaResourceIdsToRemove(media: media, resourceIds: &resourceIds)
@@ -341,6 +346,7 @@ extension ReplayContext {
     }
     
     func applyDeleteMessages(_ ids: [MessageId]) {
+        MessageArchive.captureDeletes(transaction: transaction, mediaBox: mediaBox, ids: ids, settings: messageArchiveSettings)
         _internal_deleteMessages(transaction: transaction, mediaBox: mediaBox, ids: ids, manualAddMessageThreadStatsDifference: { id, add, remove in
             self.addMessageThreadStatsDifference(threadKey: id, remove: remove, addedMessagePeer: nil, addedMessageId: nil, isOutgoing: false)
         })
@@ -350,6 +356,15 @@ extension ReplayContext {
     func applyUpdateMinAvailableMessage(_ id: MessageId) {
         if let message = transaction.getMessage(id) {
             updatePeerChatInclusionWithMinTimestamp(transaction: transaction, id: id.peerId, minTimestamp: message.timestamp, forceRootGroupIfNotExists: false)
+        }
+        if messageArchiveSettings[.deleted] || messageArchiveSettings[.disappearing], id.id > 0 {
+            var lower: Int32 = 1
+            while lower <= id.id {
+                let batch = transaction.messageIdsInRange(peerId: id.peerId, namespace: id.namespace, range: lower ... id.id, limit: 128)
+                MessageArchive.captureDeletes(transaction: transaction, mediaBox: mediaBox, ids: batch, settings: messageArchiveSettings)
+                guard let last = batch.last, last.id < id.id else { break }
+                lower = last.id + 1
+            }
         }
         var resourceIds: [MediaResourceId] = []
         transaction.deleteMessagesInRange(peerId: id.peerId, namespace: id.namespace, minId: 1, maxId: id.id, forEachMedia: { media in
@@ -363,6 +378,7 @@ extension ReplayContext {
     func applyEditMessage(_ id: MessageId, _ message: StoreMessage) {
         var generatedEvent: (reactionAuthor: Peer, reaction: MessageReaction.Reaction, message: Message, timestamp: Int32)?
         transaction.updateMessage(id, update: { previousMessage in
+            MessageArchive.captureReplacement(transaction: transaction, mediaBox: mediaBox, previous: previousMessage, updated: message, authoritativeEdit: true, settings: messageArchiveSettings)
             let peers: [PeerId:Peer] = previousMessage.peers.reduce([:], { current, value in
                 var current = current
                 current[value.0] = value.1

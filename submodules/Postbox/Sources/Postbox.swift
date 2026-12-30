@@ -1084,6 +1084,13 @@ public final class Transaction {
         return self.postbox?.getPreferencesEntry(key: key)
     }
     
+    /// Reads the current database value, including any pending write in this transaction.
+    /// Use for settings that serialize work between the app and an extension.
+    public func getLatestPreferencesEntry(key: ValueBoxKey) -> PreferencesEntry? {
+        assert(!self.disposed)
+        return self.postbox?.getLatestPreferencesEntry(key: key)
+    }
+
     public func setPreferencesEntry(key: ValueBoxKey, value: PreferencesEntry?) {
         assert(!self.disposed)
         self.postbox?.setPreferencesEntry(key: key, value: value)
@@ -5168,6 +5175,10 @@ final class PostboxImpl {
         return self.preferencesTable.get(key: key)
     }
     
+    fileprivate func getLatestPreferencesEntry(key: ValueBoxKey) -> PreferencesEntry? {
+        return self.preferencesTable.getLatest(key: key)
+    }
+
     fileprivate func setPreferencesEntry(key: ValueBoxKey, value: PreferencesEntry?) {
         self.preferencesTable.set(key: key, value: value, operations: &self.currentPreferencesOperations)
     }

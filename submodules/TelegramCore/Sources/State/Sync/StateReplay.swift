@@ -1,4 +1,5 @@
 import Foundation
+import SGSimpleSettings
 import Postbox
 import SwiftSignalKit
 internal import TelegramApi
@@ -171,6 +172,7 @@ func replayFinalState(
 /// values they read, never the context, so nothing keeps it, or its transaction, after `replayFinalState` returns.
 /// Used once, synchronously, inside the transaction.
 final class ReplayContext {
+    let messageArchiveSettings = MessageArchiveSettings.shared.snapshot
     // MARK: - Inputs
     /// Input. `finalize` starts its language-pack and theme transactions on it.
     let accountManager: AccountManager<TelegramAccountManagerTypes>

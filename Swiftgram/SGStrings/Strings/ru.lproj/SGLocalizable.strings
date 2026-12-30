@@ -261,3 +261,29 @@
 
 "Settings.Ghost.Expand" = "Раскрыть функции режима призрака";
 "Settings.Ghost.Collapse" = "Свернуть функции режима призрака";
+
+"Settings.MessageArchive.Title" = "Сохранение сообщений";
+"Settings.MessageArchive.RevisionHistory" = "История изменений";
+"Settings.MessageArchive.Close" = "Закрыть";
+"Settings.MessageArchive.KeepDeleted" = "Сохранять удалённые";
+"Settings.MessageArchive.KeepEdited" = "Сохранять предыдущие версии";
+"Settings.MessageArchive.KeepDisappearing" = "Сохранять одноразовые и исчезающие";
+"Settings.MessageArchive.Deleted" = "Удалённые";
+"Settings.MessageArchive.Edited" = "Изменённые";
+"Settings.MessageArchive.Disappearing" = "Одноразовые и исчезающие";
+"Settings.MessageArchive.LocalCopy" = "Локальная копия";
+"Settings.MessageArchive.LocalCopies" = "Локальные копии";
+"Settings.MessageArchive.CaptureExplanation" = "Копии остаются на устройстве. Если выключить настройку, новые копии перестанут сохраняться. Сохранить можно только уже полученное содержимое.";
+"Settings.MessageArchive.Limits" = "До 30 предыдущих версий на сообщение и до 2 000 сообщений на категорию. Для медиа действует лимит 100 МиБ на файл и 1 ГиБ на аккаунт.";
+"Settings.MessageArchive.Clear" = "Очистить архив";
+"Settings.MessageArchive.ClearAccountPrompt" = "Удалить все локальные копии и вложения этого аккаунта?";
+"Settings.MessageArchive.ClearChatPrompt" = "Удалить все локальные копии и вложения этого чата?";
+"Settings.MessageArchive.Empty" = "Сохранённых копий пока нет";
+"Settings.MessageArchive.Attachment" = "Вложение";
+"Settings.MessageArchive.OpenAttachment" = "Открыть сохранённое вложение";
+"Settings.MessageArchive.Unavailable" = "Вложение недоступно на этом устройстве";
+"Settings.MessageArchive.PreviousVersion" = "Предыдущая версия";
+"Settings.MessageArchive.Photo" = "Сохранённое фото";
+"Settings.MessageArchive.More" = "Загрузить ещё";
+"Settings.MessageArchive.PlayPause" = "Воспроизвести или поставить на паузу";
+"Settings.MessageArchive.Replay" = "Воспроизвести сначала";

@@ -269,3 +269,29 @@
 
 "Settings.Ghost.Expand" = "Show Ghost Mode options";
 "Settings.Ghost.Collapse" = "Hide Ghost Mode options";
+
+"Settings.MessageArchive.Title" = "Message Archive";
+"Settings.MessageArchive.RevisionHistory" = "Edit History";
+"Settings.MessageArchive.Close" = "Close";
+"Settings.MessageArchive.KeepDeleted" = "Keep deleted messages";
+"Settings.MessageArchive.KeepEdited" = "Keep previous versions";
+"Settings.MessageArchive.KeepDisappearing" = "Keep disappearing messages";
+"Settings.MessageArchive.Deleted" = "Deleted";
+"Settings.MessageArchive.Edited" = "Edited";
+"Settings.MessageArchive.Disappearing" = "Disappearing";
+"Settings.MessageArchive.LocalCopy" = "Local copy";
+"Settings.MessageArchive.LocalCopies" = "Local copies";
+"Settings.MessageArchive.CaptureExplanation" = "Copies stay on this device. Turning a switch off stops new capture. Only content already received can be saved.";
+"Settings.MessageArchive.Limits" = "Up to 30 previous versions per message and 2,000 messages per category. Media is limited to 100 MiB per file and 1 GiB per account.";
+"Settings.MessageArchive.Clear" = "Clear archive";
+"Settings.MessageArchive.ClearAccountPrompt" = "Delete all local copies and attachments for this account?";
+"Settings.MessageArchive.ClearChatPrompt" = "Delete all local copies and attachments for this chat?";
+"Settings.MessageArchive.Empty" = "No saved copies yet";
+"Settings.MessageArchive.Attachment" = "Attachment";
+"Settings.MessageArchive.OpenAttachment" = "Open saved attachment";
+"Settings.MessageArchive.Unavailable" = "Attachment unavailable on this device";
+"Settings.MessageArchive.PreviousVersion" = "Previous version";
+"Settings.MessageArchive.Photo" = "Saved photo";
+"Settings.MessageArchive.More" = "Load more";
+"Settings.MessageArchive.PlayPause" = "Play or pause";
+"Settings.MessageArchive.Replay" = "Play from start";

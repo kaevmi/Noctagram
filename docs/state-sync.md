@@ -2870,3 +2870,28 @@ parser without changing sync ordering.
 When `GhostModeSettings.hideReadReceipts` is enabled, interactive incoming read intents leave the Postbox read marker and thread counters unchanged and create no synchronization operation. Message-content/mention/reaction intent paths follow the same rule; incoming server read updates still apply. Story-view intent has its own independent switch. These checks use the handler locations reviewed in Ghostgram; unlike Ghostgram's local-read ledger, Noctagram keeps the local unread state and introduces no alternate persisted read-state format.
 
 Previously queued read RPCs wait at `Network.request` / `requestWithAdditionalInfo` for the corresponding setting to allow sending; cancellation disposes the observer, account removal fails a waiting request once with `ACCOUNT_REMOVED` via `NetworkRequestGate.closedSignal` and releases its observer (later subscriptions are refused without retention), and disabling protection resumes an existing request. Both synchronization paths pass through that boundary, without fake server acknowledgements or manufactured pts. The secret-content service-message operation waits before invoking its existing encrypted sender; its sequence/key implementation is unchanged. Already submitted transport requests cannot be recalled. Regression coverage: `GhostModePrivacyTests` on both test targets; external review and live two-account matrix: `docs/reviews/ghost-mode-0.2.0.md`.
+
+## Local Noctagram message archive
+
+The opt-in archive snapshots an existing cloud message before authoritative replay deletes it,
+replaces its content, or expires its timer. Standard and Lean updates share the replay hooks.
+Confirmed history deletions, accepted history edits and channel validation also capture at their
+write boundary. The account reset's speculative tail cleanup skips capture. Canonical message
+rows, history operations, counters, holes, timestamps and server acknowledgements follow their
+existing path.
+
+Archive records use three reserved durable Postbox ordered lists in the account's own database.
+The keys are the original peer, namespace and message id. Those keys never represent visible
+messages in the history index. Each version record uses binary property-list encoding within
+Postbox. Versions preserve text entities and attachment descriptors. The
+newest 30 previous versions are retained per message. Media links are created synchronously
+before a destructive write can purge the source. The links live alongside the account MediaBox
+and use its existing content reader. A committed Postbox file marker owns each link. A link
+left by an interrupted transaction is removed by reconciliation when opening or clearing the
+archive. Usage limits, ownership and clear generation read the latest value in the database,
+including when the other process changed it. Files that never completed, exceeded limits, or could not be linked are unavailable.
+
+The normal one-time viewer can observe completion of an existing download. The observer
+has the archive generation read when it started, so a clear prevents it from restoring a copy.
+Opening an archived item uses a local playback lease without a consume/read request. Secret-chat
+content is excluded.

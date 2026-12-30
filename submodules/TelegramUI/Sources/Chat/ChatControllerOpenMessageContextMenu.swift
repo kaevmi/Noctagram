@@ -2,6 +2,8 @@ import Foundation
 import UIKit
 import SwiftSignalKit
 import TelegramCore
+import SGSettingsUI
+import SGStrings
 import ChatCompanion
 import AsyncDisplayKit
 import Display
@@ -55,8 +57,9 @@ extension ChatControllerImpl {
                 peerMessageAllowedReactions(context: self.context, message: topMessage, ignoreDefault: canBypassReactionRestrictions),
                 peerMessageSelectedReactions(context: self.context, message: EngineMessage(topMessage)),
                 topMessageReactions(context: self.context, message: topMessage, subPeerId: self.chatLocation.threadId.flatMap(EnginePeer.Id.init), ignoreDefault: canBypassReactionRestrictions),
-                ApplicationSpecificNotice.getChatTextSelectionTips(accountManager: self.context.sharedContext.accountManager)
-            ).startStandalone(next: { [weak self] peer, actions, allowedReactionsAndStars, selectedReactions, topReactions, chatTextSelectionTips in
+                ApplicationSpecificNotice.getChatTextSelectionTips(accountManager: self.context.sharedContext.accountManager),
+                self.context.engine.messages.archivedMessage(id: message.id, kind: .edited)
+            ).startStandalone(next: { [weak self] peer, actions, allowedReactionsAndStars, selectedReactions, topReactions, chatTextSelectionTips, archivedRevision in
                 guard let self else {
                     return
                 }
@@ -66,6 +69,24 @@ extension ChatControllerImpl {
                 var actions = actions
                 switch actions.content {
                 case let .list(itemList):
+                    var itemList = itemList
+                    if message.id.namespace == Namespaces.Message.Cloud, message.id.peerId.namespace != Namespaces.Peer.SecretChat {
+                        let language = presentationData.strings.baseLanguageCode
+                        let openArchive: (ArchivedMessage?) -> ContextMenuItem = { [weak self] revision in
+                            let title = i18n(revision == nil ? "Settings.MessageArchive.Title" : "Settings.MessageArchive.RevisionHistory", language)
+                            return .action(ContextMenuActionItem(text: title, icon: { _ in nil }, action: { controller, _ in
+                                controller?.dismiss(result: .default, completion: {
+                                    guard let self else { return }
+                                    self.present(noctagramMessageArchiveController(context: self.context, language: language, peerId: message.id.peerId, revision: revision), animated: true)
+                                })
+                            }))
+                        }
+                        if let archivedRevision {
+                            itemList.append(openArchive(archivedRevision))
+                        }
+                        itemList.append(openArchive(nil))
+                        actions.content = .list(itemList)
+                    }
                     if itemList.isEmpty {
                         return
                     }

@@ -281,6 +281,7 @@ private func requestEditMessageInternal(accountPeerId: PeerId, postbox: Postbox,
 
                                         if let message = StoreMessage(apiMessage: message, accountPeerId: accountPeerId, peerIsForum: peer.isForumOrMonoForum), case let .Id(id) = message.id {
                                             transaction.updateMessage(id, update: { previousMessage in
+                                                MessageArchive.captureReplacement(transaction: transaction, mediaBox: postbox.mediaBox, previous: previousMessage, updated: message, authoritativeEdit: true)
                                                 var updatedFlags = message.flags
                                                 var updatedLocalTags = message.localTags
                                                 if previousMessage.localTags.contains(.OutgoingLiveLocation) {
@@ -307,6 +308,7 @@ private func requestEditMessageInternal(accountPeerId: PeerId, postbox: Postbox,
 
                                         if let message = StoreMessage(apiMessage: message, accountPeerId: accountPeerId, peerIsForum: peer.isForumOrMonoForum), case let .Id(id) = message.id {
                                             transaction.updateMessage(id, update: { previousMessage in
+                                                MessageArchive.captureReplacement(transaction: transaction, mediaBox: postbox.mediaBox, previous: previousMessage, updated: message, authoritativeEdit: true)
                                                 var updatedFlags = message.flags
                                                 var updatedLocalTags = message.localTags
                                                 if previousMessage.localTags.contains(.OutgoingLiveLocation) {
@@ -333,6 +335,7 @@ private func requestEditMessageInternal(accountPeerId: PeerId, postbox: Postbox,
 
                                         if let message = StoreMessage(apiMessage: message, accountPeerId: accountPeerId, peerIsForum: peer.isForumOrMonoForum), case let .Id(id) = message.id {
                                             transaction.updateMessage(id, update: { previousMessage in
+                                                MessageArchive.captureReplacement(transaction: transaction, mediaBox: postbox.mediaBox, previous: previousMessage, updated: message, authoritativeEdit: true)
                                                 var updatedFlags = message.flags
                                                 var updatedLocalTags = message.localTags
                                                 if previousMessage.localTags.contains(.OutgoingLiveLocation) {
@@ -359,6 +362,7 @@ private func requestEditMessageInternal(accountPeerId: PeerId, postbox: Postbox,
                                         
                                         if let message = StoreMessage(apiMessage: message, accountPeerId: accountPeerId, peerIsForum: peer.isForumOrMonoForum), case let .Id(id) = message.id {
                                             transaction.updateMessage(id, update: { previousMessage in
+                                                MessageArchive.captureReplacement(transaction: transaction, mediaBox: postbox.mediaBox, previous: previousMessage, updated: message, authoritativeEdit: true)
                                                 var updatedFlags = message.flags
                                                 var updatedLocalTags = message.localTags
                                                 if previousMessage.localTags.contains(.OutgoingLiveLocation) {

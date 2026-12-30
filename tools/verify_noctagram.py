@@ -38,7 +38,7 @@ def verify(archive, build, bundle, target="simulator"):
         "CFBundleIdentifier": bundle,
         "CFBundleVersion": build,
         "CFBundleShortVersionString": json.loads(Path("versions.json").read_text())["app"],
-        "NoctagramVersion": "0.2.1 Alpha",
+        "NoctagramVersion": "0.3.0 Alpha",
         "CFBundleSupportedPlatforms": ["iPhoneOS" if device else "iPhoneSimulator"],
     }
     for key, value in expected.items():

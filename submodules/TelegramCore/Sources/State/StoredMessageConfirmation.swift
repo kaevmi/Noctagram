@@ -268,7 +268,10 @@ func confirmStoredMessagesOnce(accountPeerId: PeerId, postbox: Postbox, source: 
 ///
 /// Returns the ids it deleted: the private-chat and basic-group ones, then the channel ones, each in the order given.
 @discardableResult
-func deleteStoredMessagesAsReceivedDeletion(transaction: Transaction, mediaBox: MediaBox, ids: [MessageId]) -> [MessageId] {
+func deleteStoredMessagesAsReceivedDeletion(transaction: Transaction, mediaBox: MediaBox, ids: [MessageId], archive: Bool = true) -> [MessageId] {
+    if archive {
+        MessageArchive.captureDeletes(transaction: transaction, mediaBox: mediaBox, ids: ids)
+    }
     var regularIds: [MessageId] = []
     var channelIds: [MessageId] = []
     for id in ids {
@@ -329,6 +332,7 @@ func applyStoredMessageConfirmation(transaction: Transaction, accountPeerId: Pee
     let deletedIds = deleteStoredMessagesAsReceivedDeletion(transaction: transaction, mediaBox: mediaBox, ids: missingIds)
     if !refreshed.isEmpty {
         updatePeers(transaction: transaction, accountPeerId: accountPeerId, peers: confirmation.peers)
+        MessageArchive.captureEdits(transaction: transaction, mediaBox: mediaBox, updates: refreshed)
         let _ = transaction.addMessages(refreshed, location: .Random)
     }
 

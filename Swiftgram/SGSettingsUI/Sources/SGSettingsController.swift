@@ -12,17 +12,23 @@ import SGStrings
 private struct GhostSettingsArguments {
     let setEnabled: (Bool) -> Void
     let toggleExpanded: () -> Void
+    let openArchive: () -> Void
     let setChoice: (GhostModeSettings.Key, Bool) -> Void
 }
 
 private enum GhostSettingsEntry: ItemListNodeEntry {
     case master(enabled: Bool, expanded: Bool, title: String, disclosureLabel: String)
+    case archive(title: String)
     case choice(index: Int, key: GhostModeSettings.Key, value: Bool, title: String)
 
-    var section: ItemListSectionId { return 0 }
+    var section: ItemListSectionId {
+        if case .archive = self { return 1 }
+        return 0
+    }
     var stableId: Int {
         switch self {
         case .master: return 0
+        case .archive: return 10
         case let .choice(index, _, _, _): return index + 1
         }
     }
@@ -36,6 +42,8 @@ private enum GhostSettingsEntry: ItemListNodeEntry {
         switch self {
         case let .master(enabled, expanded, title, disclosureLabel):
             return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, icon: ghostModeIcon, title: title, value: enabled, maximumNumberOfLines: 0, sectionId: self.section, style: .blocks, updated: arguments.setEnabled, disclosure: (expanded, disclosureLabel, arguments.toggleExpanded))
+        case let .archive(title):
+            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, title: title, label: "", sectionId: self.section, style: .blocks, action: arguments.openArchive)
         case let .choice(_, key, value, title):
             return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: title, value: value, maximumNumberOfLines: 0, sectionId: self.section, style: .blocks, updated: { arguments.setChoice(key, $0) })
         }
@@ -54,11 +62,14 @@ public func sgSettingsController(context: AccountContext) -> ViewController {
         }
         return ActionDisposable { NotificationCenter.default.removeObserver(observer) }
     }
+    var openArchive: (() -> Void)?
     let arguments = GhostSettingsArguments(setEnabled: {
         GhostModeSettings.shared.setEnabled($0)
     }, toggleExpanded: {
         isExpanded.toggle()
         expanded.set(isExpanded)
+    }, openArchive: {
+        openArchive?()
     }, setChoice: {
         GhostModeSettings.shared.set($0, value: $1)
     })
@@ -75,11 +86,17 @@ public func sgSettingsController(context: AccountContext) -> ViewController {
                 entries.append(.choice(index: index, key: key, value: values[index], title: i18n("Settings.Ghost.\(names[index])", lang)))
             }
         }
+        entries.append(.archive(title: i18n("Settings.MessageArchive.Title", lang)))
         let data = ItemListPresentationData(presentationData)
         let state = ItemListControllerState(presentationData: data, title: .text("Noctagram"), leftNavigationButton: nil, rightNavigationButton: nil, backNavigationButton: ItemListBackButton(title: presentationData.strings.Common_Back))
         return (state, (ItemListNodeState(presentationData: data, entries: entries, style: .blocks), arguments))
     }
-    return ItemListController(context: context, state: signal)
+    let controller = ItemListController(context: context, state: signal)
+    openArchive = { [weak controller] in
+        let language = context.sharedContext.currentPresentationData.with { $0.strings.baseLanguageCode }
+        controller?.present(noctagramMessageArchiveController(context: context, language: language), animated: true)
+    }
+    return controller
 }
 
 // Vector rendition of the approved concept: straight sides, vertical eyes, rounded tails,

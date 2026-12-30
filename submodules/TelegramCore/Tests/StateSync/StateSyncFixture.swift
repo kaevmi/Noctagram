@@ -104,7 +104,7 @@ final class StateSyncFixture {
     private(set) var stateManager: AccountStateManager?
     private var disposables: [Disposable] = []
 
-    init(name: String, profile: OpenProfile = .mainApp) throws {
+    init(name: String, profile: OpenProfile = .mainApp, existingPath: String? = nil) throws {
         Logger.setSharedLogger(StateSyncFixture.logger)
         // Declares AuthorizedAccountState, TelegramUser, TelegramChannel, ChannelState, the message
         // attributes and media (AccountManager.swift:88-257). Without it every read-back decodes to nil.
@@ -112,7 +112,7 @@ final class StateSyncFixture {
         // declareEncodable's duplicate-hash assertion cannot fire for a second fixture.
         initializeAccountManagement()
 
-        self.basePath = NSTemporaryDirectory() + "state-sync-\(name)-\(UUID().uuidString)"
+        self.basePath = existingPath ?? (NSTemporaryDirectory() + "state-sync-\(name)-\(UUID().uuidString)")
         try FileManager.default.createDirectory(atPath: self.basePath, withIntermediateDirectories: true)
 
         self.accountManager = AccountManager<TelegramAccountManagerTypes>(basePath: self.basePath + "/accounts-metadata", isTemporary: true, isReadOnly: false, useCaches: false, removeDatabaseOnError: true, accessChallenge: AccountManagerAccessChallenge(prepare: { _ in
@@ -473,7 +473,7 @@ final class StateSyncFixture {
     /// `StateSyncTestCase.tearDown` fails the test on false unless it set `retainedPostboxAtCloseReason`,
     /// which a test that leaves a request stalled on purpose does. The directory is removed either way.
     @discardableResult
-    func close() -> Bool {
+    func close(removeFiles: Bool = true) -> Bool {
         for disposable in self.disposables {
             disposable.dispose()
         }
@@ -512,7 +512,9 @@ final class StateSyncFixture {
             })
         }
         self.accountManager = nil
-        let _ = try? FileManager.default.removeItem(atPath: self.basePath)
+        if removeFiles {
+            let _ = try? FileManager.default.removeItem(atPath: self.basePath)
+        }
         return released
     }
 

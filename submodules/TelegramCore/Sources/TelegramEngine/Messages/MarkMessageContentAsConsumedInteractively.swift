@@ -6,8 +6,14 @@ import SwiftSignalKit
 
 func _internal_markMessageContentAsConsumedInteractively(postbox: Postbox, messageId: MessageId) -> Signal<Void, NoError> {
     return postbox.transaction { transaction -> Void in
-        guard !GhostModeSettings.shared.snapshot.hideReadReceipts else { return }
+        let archiveEnabled = MessageArchiveSettings.shared.snapshot[.disappearing]
+        let allowReceipt = !GhostModeSettings.shared.snapshot.hideReadReceipts
+        guard allowReceipt || archiveEnabled else { return }
         if let message = transaction.getMessage(messageId), message.flags.contains(.Incoming) {
+            if archiveEnabled, message.hasMediaViewTimer {
+                MessageArchive.captureExpiry(transaction: transaction, mediaBox: postbox.mediaBox, message: message)
+            }
+            guard allowReceipt else { return }
             var updateMessage = false
             var updatedAttributes = message.attributes
             
@@ -170,7 +176,7 @@ func _internal_markReactionsOrPollVotesAsSeenInteractively(postbox: Postbox, mes
 
 /// The server's read of a message's contents. A cloud read clears its unseen reactions and votes too (the owner); a
 /// secret chat's read only consumes.
-func markMessageContentAsConsumedRemotely(transaction: Transaction, messageId: MessageId, consumeDate: Int32?) {
+func markMessageContentAsConsumedRemotely(transaction: Transaction, messageId: MessageId, consumeDate: Int32?, mediaBox: MediaBox? = nil) {
     if let message = transaction.getMessage(messageId) {
         let clearsReactionsAndVotes = messageId.peerId.namespace != Namespaces.Peer.SecretChat
         var updateMessage = false
@@ -260,6 +266,9 @@ func markMessageContentAsConsumedRemotely(transaction: Transaction, messageId: M
         }
         
         if updateMessage {
+            if let mediaBox, updatedMedia.contains(where: { $0 is TelegramMediaExpiredContent }) {
+                MessageArchive.captureExpiry(transaction: transaction, mediaBox: mediaBox, message: message)
+            }
             transaction.updateMessage(message.id, update: { currentMessage in
                 var storeForwardInfo: StoreMessageForwardInfo?
                 if let forwardInfo = currentMessage.forwardInfo {

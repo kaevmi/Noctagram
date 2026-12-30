@@ -1273,3 +1273,22 @@ public final class MediaPlayer {
         }
     }
 }
+
+
+public extension MediaPlayer {
+    convenience init(archivedAudio: ArchivedMediaPlayback, account: Account, audioSessionManager: ManagedAudioSession) {
+        self.init(
+            audioSessionManager: audioSessionManager,
+            postbox: account.postbox,
+            userLocation: .other,
+            userContentType: .audio,
+            resourceReference: .standalone(resource: LocalFileMediaResource(fileId: Int64.random(in: 1 ... Int64.max))),
+            tempFilePath: archivedAudio.path,
+            streamable: .none,
+            video: false,
+            preferSoftwareDecoding: false,
+            enableSound: true,
+            fetchAutomatically: false
+        )
+    }
+}
