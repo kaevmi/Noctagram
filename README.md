@@ -2,11 +2,13 @@
 
 # Noctagram для iOS
 
-Noctagram — неофициальный клиент Telegram для iPhone и iPad. Он сохраняет нативный интерфейс Telegram и добавляет локальные настройки вкладок, папок, профилей и меню чатов и режим призрака.
+Noctagram — неофициальный клиент Telegram для iPhone и iPad на базе Telegram 13.5.1 и Swiftgram 13.5.1-374. В нём есть режим призрака и локальный архив сообщений.
 
-**[0.2.1 Alpha](docs/releases/v0.2.1-alpha.md)** основана на Telegram 13.5.1 и Swiftgram 13.5.1-374. На Mac с Apple Silicon можно собрать приложение для симулятора или подготовить архив для последующей подписи. Проверены сборки для симулятора и iPhone; build 8 установлен локальным обновлением поверх build 7. Пользователь подтвердил работу build 8 на телефоне после обновления.
+В **0.3.0 Alpha (build 9)** появились три независимых переключателя в «Настройки → Noctagram → Сохранение сообщений». Архив сохраняет удалённые сообщения, предыдущие редакции и одноразовые или исчезающие сообщения в облачных чатах.
 
-В меню Noctagram оставлен только Ghost Mode: общий тумблер приостанавливает защиту, а отдельная стрелка раскрывает пять сохранённых настроек. При первом включении активируются четыре защиты, автоматический офлайн остаётся выключенным. При обновлении с 0.2.0 сохраняется прежнее поведение выбранных функций. [Сборки и приватная доставка](docs/ci/private-delivery.md); [ограничения режима призрака](docs/reviews/ghost-mode-0.2.0.md).
+Копии хранятся на устройстве отдельно для каждого аккаунта. Уже загруженные фото, видео, голосовые и кружки можно открыть без сети. История редакций доступна из меню сообщения. Ghost Mode по-прежнему управляется отдельно.
+
+Сборки для симулятора и iPhone проверены. На iPhone подтверждено обновление с build 8 до build 9. [Релиз 0.3.0 Alpha](https://github.com/kaevmi/Noctagram/releases/tag/v0.3.0-alpha) · [Примечания к версии](docs/releases/v0.3.0-alpha.md).
 
 ## Сборка для симулятора
 
@@ -25,7 +27,7 @@ Noctagram — неофициальный клиент Telegram для iPhone и 
 
    ```sh
    CONFIG=build-input/noctagram-simulator.local.json
-   BUILD_NUMBER=8
+   BUILD_NUMBER=9
    python3 -u build-system/Make/Make.py --overrideXcodeVersion build \
      --configurationPath="$CONFIG" \
      --xcodeManagedCodesigning --disableProvisioningProfiles \
@@ -59,7 +61,7 @@ cp -n build-input/noctagram-simulator.local.json build-input/noctagram-device.lo
 
 ```sh
 CONFIG=build-input/noctagram-device.local.json
-BUILD_NUMBER=8
+BUILD_NUMBER=9
 python3 -u build-system/Make/Make.py --overrideXcodeVersion build \
   --configurationPath="$CONFIG" \
   --xcodeManagedCodesigning --disableProvisioningProfiles \
